@@ -1,5 +1,37 @@
 # Changelog
 
+## 3.5.0 (2026-12-17)
+
+Privacy and data-minimisation update (the v3.4.0 changes, shipped here for the first time) plus form abandonment tracking. Every change is config-controlled: `payload: 'full'` + `failedPayload: 'full'` + `piiMode: 'plain'` + `trackAbandon: false` reproduce the 3.3.0 payload apart from the fixes marked *.
+
+**Check your numbers after updating:** lead counts can go down where a calendar is embedded, or where people left after a validation error, because 3.3.0 counted those as leads. They can go up on native surveys and quizzes, which 3.3.0 mostly missed.
+
+- `event` is the first key in every push
+- `piiMode`: `'plain'` (default, as before), `'hashed'` (email and phone only as `ec_email_sha256` / `ec_phone_sha256`, with `hashWaitMs` so an instant submit still gets its hash) or `'none'` (no contact data)
+- `rawFields` accepts an array of field keys as an allowlist
+- `formNameField` (default `'form_name'`): a Hidden field on a native embed, pushed as `form_name` and never classified as contact data
+- `failedPayload: 'minimal'` (default): failed events carry no contact data, hashes or raw fields; `ec_failed_fields` (names only) and `ec_failed_field_count` stay
+- `payload: 'lean'` (default): no `ec_attribution` object, `ec_first_landing`, `ec_first_referrer`, `ec_first_ts`, `ec_time_to_submit_ms` or `form_url`, no blank keys; `ec_tracker_version` and `ec_dedupe_basis` only with `debug: true`
+- Stale-key reset: keys from an earlier push that the new event does not set are cleared first
+- In `'hashed'` and `'none'` mode the thank-you recovery copy holds no plain contact data and lives in sessionStorage only
+- New `ghl_form_abandon` event: a started form left unsubmitted (`pagehide`, tab hidden, SPA route change), with `ec_abandon_stage`, `ec_abandon_field`, `ec_fields_completed`, `ec_fields_total`, `ec_form_step` (native surveys and quizzes) and `ec_time_on_form_s`. Iframe embeds report `(iframe)` without field detail. Never carries what was typed. `trackAbandon` and `abandonOnHidden` options
+- A success after the visitor came back to a hidden tab carries `ec_resumed: true`, on the form page and on a thank-you page
+- Heartbeat adds `ec_pii_mode` and `ec_abandon`; `status()` lists the new options and per-form abandon state
+- \* A calendar booking is no longer counted as a form lead. GoHighLevel calendars, service menus and rentals send the same contact message as forms, and 3.3.0 only skipped the separate booking message
+- \* A submit with a validation error showing, followed by leaving the page or closing the form, no longer fires a success. 3.3.0 fired both `ghl_form_failed` and `ghl_form_success`
+- \* Native surveys and quizzes with more than one slide are tracked on the page itself. Their submit button only exists on the last slide, so 3.3.0 never saw it and relied on a thank-you page
+- \* `form_id` is kept when GoHighLevel replaces the form with its thank-you message (3.3.0 sent it blank), and is filled for surveys and quizzes
+- \* Only fields that look like a name go into `ec_name` (K5). A custom field such as Roof Type, or GoHighLevel's internal contact IDs on an iframe form with no name field, used to end up there. Native fields with no label, placeholder or query key keep the old behaviour; email, phone and zip are still found by value
+- \* A success never borrows another form's stored data, and a thank-you page only recalls a form that was actually submitted, not one that was only typed into (K1)
+- \* Lean mode always drops `form_url` (K2)
+- \* `ec_resumed` travels in the stored record, so a thank-you page success keeps it (K4)
+- \* API key, secret, access or auth token, CSRF and nonce fields are always stripped
+- \* With PII consent denied, the first, last, company and address keys are stripped too (3.3.0 stripped only name, email and phone)
+- Not affected: K3 (GoHighLevel does not reset the form before its success signal, and unchecked choices were already skipped)
+- Public tests (`npm test`) and an importable GTM container
+
+Based on GoHighLevel's current embed and form code (December 2026), automated tests and a Chromium test with simulated iframe messages. Not yet retested with a real submission on a live GoHighLevel form.
+
 ## GoHighLevel submit timing (2026-11-06)
 
 The submit click is now stamped in the capture phase, so a validation error rendered during the same click is seen and fires `ghl_form_failed`. Retested on a live form.

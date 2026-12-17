@@ -1,0 +1,13 @@
+{
+  "name": "gohighlevel-gtm-form-tracker",
+  "version": "3.5.0",
+  "private": true,
+  "description": "Tests for the GoHighLevel GTM form listener",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test/listener.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}
