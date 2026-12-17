@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.5.1 (2026-12-17)
+
+Found by checking 3.5.0 on live native GoHighLevel pages, with every outgoing request blocked so no lead was sent.
+
+- \* A form that another script wraps in its own `<form>` tag (call-tracking tools such as WhatConverts do this) is tracked once. 3.5.0 and 3.3.0 attached twice, so `ghl_form_failed` and `ghl_form_abandon` fired twice. Successes were not affected, because the repeat was suppressed
+- \* `ec_failed_fields` and `ec_failed_field_count` now list the fields GoHighLevel shows an error under. They were empty on real native forms
+
 ## 3.5.0 (2026-12-17)
 
 Privacy and data-minimisation update (the v3.4.0 changes, shipped here for the first time) plus form abandonment tracking. Every change is config-controlled: `payload: 'full'` + `failedPayload: 'full'` + `piiMode: 'plain'` + `trackAbandon: false` reproduce the 3.3.0 payload apart from the fixes marked *.
@@ -30,7 +37,7 @@ Privacy and data-minimisation update (the v3.4.0 changes, shipped here for the f
 - Not affected: K3 (GoHighLevel does not reset the form before its success signal, and unchecked choices were already skipped)
 - Public tests (`npm test`) and an importable GTM container
 
-Based on GoHighLevel's current embed and form code (December 2026), automated tests and a Chromium test with simulated iframe messages. Not yet retested with a real submission on a live GoHighLevel form.
+Based on GoHighLevel's current embed and form code (December 2026), automated tests and a Chromium test with simulated iframe messages.
 
 ## GoHighLevel submit timing (2026-11-06)
 

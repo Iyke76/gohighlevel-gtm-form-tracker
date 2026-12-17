@@ -350,7 +350,7 @@ Event name equals ec_tracker_initialized
 
 ## Version
 
-Current version: `3.5.0`. See `CHANGELOG.md`.
+Current version: `3.5.1`. See `CHANGELOG.md`.
 
 ## Tests
 

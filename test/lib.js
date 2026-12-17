@@ -72,6 +72,7 @@ async function makeDom(ver, cfg, o) {
   else { html = formHtml(1, o); if (o.twoForms) html += formHtml(2, Object.assign({}, o, o.second)); }
   const dom = new JSDOM(`<!doctype html><html><head><style>.ghl-question{display:none}.ghl-page-current{display:block}.d-none{display:none}</style></head><body>${html}</body></html>`, { url: o.url || 'https://example.com/contact', runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
+  if (o.wrapped) w.document.querySelectorAll('.form-builder--wrap').forEach((d) => { const f = w.document.createElement('form'); f.className = 'wc_form_test'; d.parentNode.insertBefore(f, d); f.appendChild(d); f.addEventListener('submit', (e) => e.preventDefault()); });  // call-tracking scripts do this
   Object.defineProperty(w.HTMLElement.prototype, 'offsetParent', { configurable: true, get() { if (!w.document.body.contains(this)) return null; for (let e = this; e && e !== w.document.body; e = e.parentElement) if (w.getComputedStyle(e).display === 'none') return null; return w.document.body; } });
   Object.defineProperty(w, 'crypto', { value: crypto.webcrypto, configurable: true }); w.TextEncoder = TextEncoder;
   if (o.storage) { if (o.storage.local) w.localStorage.setItem('ec_ghl_form_data', o.storage.local); if (o.storage.session) w.sessionStorage.setItem('ec_ghl_form_data', o.storage.session); if (o.storage.dedupe) w.sessionStorage.setItem('ec_form_dedupe', o.storage.dedupe); }

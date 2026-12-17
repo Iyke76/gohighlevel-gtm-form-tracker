@@ -26,7 +26,7 @@ const survey = async (w) => { await fill(w, ['first_name', 'last_name']); await 
     const a = await win('330', FULL, o), b = await win('350', FULL, o); await act(a); await act(b);
     const k = /failed/.test(label) ? failed : succ; const x = k(a)[0], y = k(b)[0];
     const raw = (p) => { if (/iframe/.test(label) && p) Object.keys(p.ec_raw_fields).forEach((f) => { if (p.ec_raw_fields[f]._bucket === 'name' || p.ec_raw_fields[f]._bucket === 'description') delete p.ec_raw_fields[f]._bucket; }); return p; };
-    check('1 compat (full config): ' + label, !!x && k(a).length === 1 && k(b).length === 1 && norm(raw(x)) === norm(raw(y)), [norm(x), norm(y)]);
+    check('1 compat (full config): ' + label, !!x && k(a).length === 1 && k(b).length === 1 && norm(raw(x), /failed/.test(label) ? ['ec_failed_fields', 'ec_failed_field_count'] : []) === norm(raw(y), /failed/.test(label) ? ['ec_failed_fields', 'ec_failed_field_count'] : []), [norm(x), norm(y)]);
     check('1 no _hint in ec_raw_fields: ' + label, !JSON.stringify(y).includes('_hint'));
     check('1 no abandon event with trackAbandon false: ' + label, aband(b).length === 0);
   }
@@ -61,7 +61,7 @@ const survey = async (w) => { await fill(w, ['first_name', 'last_name']); await 
   for (const cfg of [{}, { piiMode: 'hashed' }]) {
     const w = await win('350', cfg); await fill(w, ALL.slice(0, 2)); await submit(w, { invalid: ['email', 'phone'] }); const p = failed(w)[0] || {};
     check('5 failed minimal ' + JSON.stringify(cfg), Object.keys(p)[0] === 'event' && !Object.keys(p).some((k) => CONTACT.test(k) || /sha256|raw_fields/.test(k)) && p.ec_detection_method === 'error_class' && p.form_id === 'ELEM1', p);
-    if (!cfg.piiMode) { const o = await win('330'); await fill(o, ALL.slice(0, 2)); await submit(o, { invalid: ['email', 'phone'] }); check('5 failed fields as in 3.3.0', JSON.stringify(failed(o)[0].ec_failed_fields) === JSON.stringify(p.ec_failed_fields), [failed(o)[0].ec_failed_fields, p.ec_failed_fields]); }
+    if (!cfg.piiMode) { const o = await win('330'); await fill(o, ALL.slice(0, 2)); await submit(o, { invalid: ['email', 'phone'] }); check('5 ec_failed_fields lists the fields with an error', JSON.stringify(p.ec_failed_fields) === '["email","phone"]' && p.ec_failed_field_count === 2, p); check('5 baseline: empty in 3.3.0', !failed(o)[0].ec_failed_fields); }
   }
   { const w = await win('350', { failedPayload: 'full' }); await fill(w, ['email']); await submit(w, { invalid: ['phone'] }); check('5 failedPayload full restores the email', (failed(w)[0] || {}).ec_email === 'janet.tester@example.com'); }
   { const w = await win('350'); await fill(w, ALL); check('6 plain mode keeps the localStorage copy', /janet/i.test(store(w).local || '')); }
@@ -122,6 +122,11 @@ const survey = async (w) => { await fill(w, ['first_name', 'last_name']); await 
   { const w = await win('350', { strictSuccess: true }, { survey: true }); await survey(w); await submit(w, { mode: 'redirect' }); pagehide(w); const t = await win('350', {}, { empty: true, url: TY, storage: store(w) }); check('G4 survey: thank-you recall still works (worked in 3.3.0)', succ(w).length === 0 && succ(t).length === 1 && succ(t)[0].ec_detection_method === 'stored_recall');
     const e = await win('350', {}, { survey: true }); await survey(e); await submit(e, { invalid: ['notes'] }); check('G4 survey error on submit: failed event', failed(e).length === 1 && succ(e).length === 0); pagehide(e); check('G4 survey error then leave: after_error on step 3', aband(e).length === 1 && aband(e)[0].ec_abandon_stage === 'after_error' && aband(e)[0].ec_form_step === 3, aband(e));
     const o = await win('330', {}, { survey: true }); await survey(o); await submit(o); check('G4 baseline: 3.3.0 missed the survey', succ(o).length === 0); }
+  { // a call-tracking script wraps the form in its own <form> (seen live)
+    const go = async (ver) => { const w = await win(ver, {}, { wrapped: true }); await fill(w, ALL.slice(0, 2)); await submit(w, { invalid: ['email'] }); pagehide(w); return w; }; const w = await go('350'), o = await go('330');
+    check('G5 wrapped form: one failed and one abandon event', failed(w).length === 1 && aband(w).length === 1 && w._ecFormTrackers.ghl.status().formsAttached === 1 && failed(w)[0].form_id === 'ELEM1', [failed(w).length, aband(w).length]); check('G5 baseline: 3.3.0 fired the failed event twice', failed(o).length === 2);
+    const l = await win('350'); await fill(l, ALL.slice(0, 2)); const d = l.document.querySelector('.form-builder--wrap'), f = l.document.createElement('form'); f.addEventListener('submit', (e) => e.preventDefault()); d.parentNode.insertBefore(f, d); f.appendChild(d); await sleep(700); await submit(l, { invalid: ['email'] }); check('G5 wrapped after the listener attached: still once', failed(l).length === 1 && l._ecFormTrackers.ghl.status().formsAttached === 1, failed(l).length);
+  }
   // iframe abandonment
   const enter = async (w, id) => { w.document.getElementById(id || 'ifr').focus(); w.dispatchEvent(new w.Event('blur')); await sleep(10); };
   { const w = await win('350', {}, { iframe: true }); pagehide(w); check('A1 iframe never entered: no abandon', aband(w).length === 0);
