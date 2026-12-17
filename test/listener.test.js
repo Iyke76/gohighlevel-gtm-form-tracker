@@ -127,6 +127,7 @@ const survey = async (w) => { await fill(w, ['first_name', 'last_name']); await 
     check('G5 wrapped form: one failed and one abandon event', failed(w).length === 1 && aband(w).length === 1 && w._ecFormTrackers.ghl.status().formsAttached === 1 && failed(w)[0].form_id === 'ELEM1', [failed(w).length, aband(w).length]); check('G5 baseline: 3.3.0 fired the failed event twice', failed(o).length === 2);
     const l = await win('350'); await fill(l, ALL.slice(0, 2)); const d = l.document.querySelector('.form-builder--wrap'), f = l.document.createElement('form'); f.addEventListener('submit', (e) => e.preventDefault()); d.parentNode.insertBefore(f, d); f.appendChild(d); await sleep(700); await submit(l, { invalid: ['email'] }); check('G5 wrapped after the listener attached: still once', failed(l).length === 1 && l._ecFormTrackers.ghl.status().formsAttached === 1, failed(l).length);
   }
+  { const w = await win('350'); const t = w.document.createElement('input'); t.type = 'text'; t.name = 'trap'; t.setAttribute('tabindex', '-1'); w.document.querySelector('.form-builder--item').appendChild(t); await fill(w, ['email']); pagehide(w); check('G6 a spam-trap input is not counted', aband(w)[0].ec_fields_total === 6, aband(w)); }
   // iframe abandonment
   const enter = async (w, id) => { w.document.getElementById(id || 'ifr').focus(); w.dispatchEvent(new w.Event('blur')); await sleep(10); };
   { const w = await win('350', {}, { iframe: true }); pagehide(w); check('A1 iframe never entered: no abandon', aband(w).length === 0);

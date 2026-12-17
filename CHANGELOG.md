@@ -6,6 +6,7 @@ Found by checking 3.5.0 on live native GoHighLevel pages, with every outgoing re
 
 - \* A form that another script wraps in its own `<form>` tag (call-tracking tools such as WhatConverts do this) is tracked once. 3.5.0 and 3.3.0 attached twice, so `ghl_form_failed` and `ghl_form_abandon` fired twice. Successes were not affected, because the repeat was suppressed
 - \* `ec_failed_fields` and `ec_failed_field_count` now list the fields GoHighLevel shows an error under. They were empty on real native forms
+- \* Spam-trap inputs that can't be reached by keyboard (call-tracking tools add them) no longer count in `ec_fields_total`
 
 ## 3.5.0 (2026-12-17)
 
