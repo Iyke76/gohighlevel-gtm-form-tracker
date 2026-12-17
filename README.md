@@ -191,6 +191,7 @@ Do not use `gohighlevel-form-tracker.gtm.html` as a hosted JavaScript file. It i
 - **`form_id`**: the form, survey or quiz ID from the iframe address. On native pages it is the form element's ID on the page, or the survey or quiz ID.
 - **`form_name`** (native embeds): add a **Hidden** field whose query key or label is `form_name`, or set `formNameField` to the field you use. Its value is never treated as contact data. Iframes don't pass it on, so use `form_id` there.
 - **`ec_name`**: only a field that looks like a name fills it. Give custom fields a clear label or query key.
+- **Custom fields without a query key** (often dropdowns) appear in `ec_abandon_field` and `ec_failed_fields` under their GoHighLevel field ID. Set a query key on the field to get a readable name.
 - **White-label domains**: iframes served from an agency's own domain (not `leadconnectorhq.com`, `msgsndr.com` or `gohighlevel.com`) are not detected.
 - Storage is namespaced (`ec_ghl_form_data`), so it can run next to other standalones, but not next to the universal tracker.
 
