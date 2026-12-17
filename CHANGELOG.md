@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.0 (2026-12-17)
+
+- GoHighLevel iframe forms, surveys and quizzes on an agency's or client's own domain (`https://go.example.com/widget/form/<form ID>`) are now tracked. Earlier versions only saw `leadconnectorhq.com`, `msgsndr.com` and `gohighlevel.com`. The success needs GoHighLevel's lead message, sent by that iframe from its own domain. `customDomains: false` turns it off
+- \* An iframe whose address is set late by a lazy-loading plugin is now tracked
+
+**Check your numbers after updating:** this adds leads on pages with a white-label form. If you already count those leads another way, remove that conversion first.
+
 ## 3.5.1 (2026-12-17)
 
 Found by checking 3.5.0 on live native GoHighLevel pages, with every outgoing request blocked so no lead was sent.

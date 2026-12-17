@@ -102,7 +102,7 @@ const survey = async (w) => { await fill(w, ['first_name', 'last_name']); await 
   }
   { const w = await win('350', { rawFields: true }, { formName: true }); await fill(w, ALL); await submit(w); check('11 form_name from the Hidden field', succ(w)[0].form_name === 'quote_request' && succ(w)[0].ec_name === 'Janet Tester');
     const n = await win('350', { formNameField: '' }, { formName: true }); await fill(n, ALL); await submit(n); check('11 formNameField empty: no form_name', !('form_name' in succ(n)[0])); }
-  { const w = await win('350', {}, {}); await fill(w, ['email']); const i = ev(w, 'ec_form_interaction')[0] || {}; await sleep(1400); const h = ev(w, 'ec_tracker_initialized')[0] || {}; check('13 heartbeat', h.ec_tracker_version === w._ec_ghl_tracker_version && h.ec_pii_mode === 'plain' && h.ec_abandon === true, h); check('13 interaction: event first, lean', Object.keys(i)[0] === 'event' && !('form_url' in i) && i.form_id === 'ELEM1', i); check('13 version', /^3\.5\./.test(w._ec_ghl_tracker_version)); }
+  { const w = await win('350', {}, {}); await fill(w, ['email']); const i = ev(w, 'ec_form_interaction')[0] || {}; await sleep(1400); const h = ev(w, 'ec_tracker_initialized')[0] || {}; check('13 heartbeat', h.ec_tracker_version === w._ec_ghl_tracker_version && h.ec_pii_mode === 'plain' && h.ec_abandon === true, h); check('13 interaction: event first, lean', Object.keys(i)[0] === 'event' && !('form_url' in i) && i.form_id === 'ELEM1', i); check('13 version', /^3\.6\./.test(w._ec_ghl_tracker_version)); }
 
   // GoHighLevel fixes
   for (const src of ['booking/cAl', 'bookings/team/cAl', 'group/cAl', 'service-menu/cAl', 'rentals/cAl']) { const o = { iframe: true, src: 'https://api.leadconnectorhq.com/widget/' + src }; const w = await win('350', {}, o); lead(w); check('G1 booking iframe ignored: ' + src, succ(w).length === 0); L.focus; w.document.getElementById('ifr').focus(); w.dispatchEvent(new w.Event('blur')); await sleep(5); pagehide(w); check('G1 no abandon from ' + src, aband(w).length === 0); }
@@ -139,6 +139,23 @@ const survey = async (w) => { await fill(w, ['first_name', 'last_name']); await 
     const e = await win('350', {}, { iframe: true, src2: 'https://api.leadconnectorhq.com/widget/booking/cAl' }); await enter(e, 'ifr2'); pagehide(e); check('A6 calendar next to a form: using the calendar is no form abandon', aband(e).length === 0); e.dispatchEvent(new e.Event('focus')); }
   { const w = await win('350'); w.document.querySelector('.multiselect').dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true })); await fill(w, ['service']); pagehide(w); const p = aband(w)[0] || {}; check('A7 picking a dropdown option starts the form', p.ec_abandon_field === 'service' && p.ec_fields_completed === 1 && p.ec_fields_total === 6, aband(w));
     const q = await win('350'); const sp = q.document.createElement('span'); sp.className = 'multiselect__single'; sp.textContent = 'Roofing'; q.document.querySelector('.multiselect__tags').appendChild(sp); await sleep(10); pagehide(q); check('A8 a prefilled dropdown does not start the form', aband(q).length === 0); }
+  { // white-label domains
+    const D = 'https://go.example-client.com', src = (t) => `${D}/widget/${t}/${FID(7)}?notrack=true`, O = { origin: D };
+    for (const t of ['form', 'survey', 'quiz']) { const w = await win('350', {}, { iframe: true, src: src(t) }); lead(w, {}, O); lead(w, {}, O); const p = succ(w)[0] || {}; check(`W1 custom domain ${t}: one success with ID and contact data`, succ(w).length === 1 && p.form_id === FID(7) && p.ec_email === 'janet.tester@example.com' && p.ec_detection_method === 'postmessage' && p.form_platform === 'ghl_iframe', succ(w)); }
+    const bad = async (label, o, data, m) => { const w = await win('350', {}, Object.assign({ iframe: true, src: src('form') }, o)); (data ? L.msg(w, data, m) : lead(w, {}, m)); check('W2 ' + label, succ(w).length === 0, succ(w)); };
+    await bad('message from another origin is ignored', {}, null, { origin: 'https://evil.example.org' });
+    await bad('subdomain look-alike origin is ignored', {}, null, { origin: D + '.evil.org' });
+    await bad('another message type from the custom domain is ignored', {}, ['something-else', '_ud', L.contact()], O);
+    await bad('calendar on a custom domain is ignored', { src: `${D}/widget/booking/${FID(7)}` }, null, O);
+    await bad('appointment message from a custom-domain form is ignored', {}, ['set-sticky-contacts', '_ud', L.contact({ appointment: { id: 1 } })], O);
+    await bad('other vendor path without a GoHighLevel ID is ignored', { src: `${D}/widget/form/12` }, null, O);
+    { const w = await win('350', {}, { iframe: true, src: src('form'), src2: 'https://www.youtube.com/embed/abc' }); lead(w, {}, { origin: D, id: 'ifr2' }); check('W2 message from a different iframe is ignored', succ(w).length === 0); }
+    { const w = await win('350', { customDomains: false }, { iframe: true, src: src('form') }); lead(w, {}, O); await enter(w); pagehide(w); check('W3 customDomains false: nothing attached, no events', succ(w).length === 0 && aband(w).length === 0 && w._ecFormTrackers.ghl.status().formsAttached === 0 && w._ecFormTrackers.ghl.status().config.customDomains === false); }
+    { const w = await win('350', {}, { iframe: true, src: src('form') }); await enter(w); pagehide(w); check('W4 custom domain: abandon with the form ID', aband(w).length === 1 && aband(w)[0].form_id === FID(7) && aband(w)[0].ec_abandon_field === '(iframe)'); }
+    { const w = await win('350', {}, { iframe: true, src: `${D}/widget/form/12` }); await enter(w); pagehide(w); check('W4 other vendor iframe: no abandon', aband(w).length === 0); }
+    for (const [n, u, o] of [['custom domain', src('form'), D], ['standard domain', 'https://api.leadconnectorhq.com/widget/form/' + FID(7), undefined]]) { const w = await win('350', {}, {}); const f = w.document.createElement('iframe'); f.id = 'late'; w.document.body.appendChild(f); await sleep(2200); f.src = u; f.dispatchEvent(new w.Event('load')); await sleep(700); lead(w, {}, o ? { origin: o, id: 'late' } : { id: 'late' }); check('W5 address set late by a lazy loader: ' + n, succ(w).length === 1, succ(w)); }
+    { const w = await win('330', {}, { iframe: true, src: src('form') }); lead(w, {}, O); check('W6 baseline: 3.3.0 missed it', succ(w).length === 0); }
+  }
   const names = ALL;
   await runAbandonTests({
     prefix: 'ghl', newVer: '350', oldVer: '330', base: C, makeDom, names, total: 6, values: V, fill, focus: L.focus, keyOf: (n) => n,

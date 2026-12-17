@@ -41,7 +41,7 @@ A validation error that is still showing blocks all of the on-page signals, so a
 
 ### Iframe success
 
-On other websites, GoHighLevel forms, surveys and quizzes are cross-origin iframes. `ghl_form_success` fires when the frame sends its lead message: from `leadconnectorhq.com`, `msgsndr.com` or `gohighlevel.com`, sent by a GoHighLevel iframe on the page, with an email, phone or name.
+On other websites, GoHighLevel forms, surveys and quizzes are cross-origin iframes. `ghl_form_success` fires when the frame sends its lead message: from `leadconnectorhq.com`, `msgsndr.com`, `gohighlevel.com` or the iframe's own white-label domain, sent by a GoHighLevel iframe on the page, with an email, phone or name.
 
 Calendars, service menus and rentals send the same contact message when a booking is made. The listener ignores them by the iframe's address and by the appointment inside the message. For bookings, use the [GoHighLevel booking listener](https://iyrexmedia.com/gtm-form-listeners/gohighlevel-booking/).
 
@@ -192,7 +192,7 @@ Do not use `gohighlevel-form-tracker.gtm.html` as a hosted JavaScript file. It i
 - **`form_name`** (native embeds): add a **Hidden** field whose query key or label is `form_name`, or set `formNameField` to the field you use. Its value is never treated as contact data. Iframes don't pass it on, so use `form_id` there.
 - **`ec_name`**: only a field that looks like a name fills it. Give custom fields a clear label or query key.
 - **Custom dropdowns** appear in `ec_abandon_field` and `ec_failed_fields` under their GoHighLevel field ID, because GoHighLevel doesn't put the query key of a dropdown in the page.
-- **White-label domains**: iframes served from an agency's own domain (not `leadconnectorhq.com`, `msgsndr.com` or `gohighlevel.com`) are not detected.
+- **White-label domains** (3.6.0): iframes on an agency's or client's own domain are tracked when their address follows GoHighLevel's pattern, `https://go.example.com/widget/form/<form ID>` (also `survey` and `quiz`). Only GoHighLevel's lead message counts, and only when that iframe sends it from its own domain. If those leads are already counted another way, remove that conversion first, or set `customDomains: false`.
 - Storage is namespaced (`ec_ghl_form_data`), so it can run next to other standalones, but not next to the universal tracker.
 
 ## Configuration
@@ -211,6 +211,7 @@ Edit the config block at the top of the GTM file, or define `window.EC_FORM_CONF
 | `formNameField` | `'form_name'` | Hidden field (query key, input name or label) whose value is pushed as `form_name` |
 | `trackAbandon` | `true` | Push `ghl_form_abandon` when a started form is left unsubmitted |
 | `abandonOnHidden` | `true` | Also treat the tab going hidden as an exit. `false` = only `pagehide` and SPA route changes |
+| `customDomains` | `true` | Also track GoHighLevel iframes on a white-label domain |
 | `dedupe` | `true` | Suppress a repeat success for the same form and person within 5 minutes |
 | `strictSuccess` | `false` | Drop inferred successes (`pagehide`, `form_removed`) |
 | `defaultCountryCode` | `"1"` | Phone fallback when the form has no country field |
@@ -351,7 +352,7 @@ Event name equals ec_tracker_initialized
 
 ## Version
 
-Current version: `3.5.1`. See `CHANGELOG.md`.
+Current version: `3.6.0`. See `CHANGELOG.md`.
 
 ## Tests
 
